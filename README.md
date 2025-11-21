@@ -9,24 +9,26 @@
 
 ## Dataset Seleccionado: Boston House Prices
 
-Utilizaremos el *dataset* de precios de viviendas de Boston, un conjunto de datos clásico de regresión.
+Utilizaremos el *dataset* de precios de viviendas de California, un conjunto de datos clásico de regresión (que reemplazó al de Boston)
 
 * **Librería de Origen:** `sklearn.datasets`
-* **Nombre de la Función:** `sklearn.datasets.load_boston()` (o `fetch_california_housing` si la anterior es deprecada en tu entorno).
+* **Nombre de la Función:** `sklearn.datasets.fetch_california_housing()`
+* **Fuente:** Este dataset fue creado a partir de datos del censo de 1990 en California.
+* **Documentación:** https://scikit-learn.org/stable/modules/generated/sklearn.datasets.fetch_california_housing.html
 
 ### Descripción del Dataset
 
-El *dataset* de Boston contiene información socioeconómica de diferentes áreas de Boston, con el objetivo de predecir el valor mediano de las viviendas.
+El *dataset* de California contiene datos sobre la mediana de ingresos, la edad de las casas y otras métricas geográficas y socioeconómicas a nivel de grupo de bloques (la unidad geográfica más pequeña para la que la Oficina del Censo de EE. UU. publica datos de muestra).
 
 | Característica | Descripción |
 | :--- | :--- |
-| **CRIM** | Tasa de criminalidad per cápita por ciudad. |
-| **ZN** | Proporción de suelo residencial dividido en lotes de más de 25,000 pies cuadrados. |
-| **INDUS** | Proporción de acres de negocios no minoristas por ciudad. |
-| **CHAS** | Variable *dummy* del río Charles (= 1 si el tramo limita con el río; 0 en caso contrario). |
-| **RM** | Número promedio de habitaciones por vivienda. |
-| **LSTAT** | Porcentaje inferior de la población (indicador de menor estatus). |
-| **MEDV** (Target) | Valor mediano de las viviendas ocupadas por sus dueños (en miles de \$). |
+| HouseAge | Mediana de la edad de las casas dentro del grupo de bloques. |
+| AveRooms | Promedio de habitaciones por hogar.|
+| AveBedrms | Promedio de dormitorios por hogar. |
+| Population | Población del grupo de bloques. |
+| Latitude | Latitud del centro geográfico del grupo de bloques. |
+| Longitude | Longitud del centro geográfico del grupo de bloques. |
+| MedHouseVal (Target) | Mediana del valor de la vivienda (en cientos de miles de dólares). |
 
 ---
 
@@ -40,9 +42,9 @@ El proyecto se dividirá en cuatro fases:
 
 ### Fase 1: Carga y Preparación de Datos con Pandas
 
-Deberás cargar el *dataset* desde `sklearn.datasets` y convertirlo en un único **Pandas DataFrame** llamado `df_boston`.
+Deberás cargar el *dataset* desde `sklearn.datasets` y convertirlo en un único **Pandas DataFrame** llamado `df_california`.
 
-1.  **Carga y Estructura:** Cargar las características (`data`) y la variable objetivo (`target`) y combinarlas en un único `df_boston`. Asignar los nombres de columna correctos usando la lista de características proporcionadas por `load_boston()`.
+1.  **Carga y Estructura:** Cargar las características (`data`) y la variable objetivo (`target`) utilizando `fetch_california_housing()`. Combinar ambas en un único `df_california`, asegurando que las columnas tengan los nombres correctos proporcionados por el dataset (`feature_names`).
 2.  **Preparación Inicial (Pandas):**
     * Verificar si hay valores faltantes.
     * Mostrar las **primeras 5 filas** y el **tipo de dato** de cada columna utilizando `st.dataframe()` y `st.write()` en Streamlit.
@@ -53,26 +55,29 @@ Esta fase se centra en usar los *widgets* de Streamlit para permitir al usuario 
 
 1.  **Sidebar de Control (`st.sidebar`):**
     * Implementar un `st.sidebar.markdown()` para el título y descripción de los filtros.
-2.  **Filtro de Crimen (`st.slider`):**
-    * Crear un **slider** que permita al usuario seleccionar un rango máximo para la tasa de criminalidad (**CRIM**). El rango debe ir desde el valor mínimo hasta el valor máximo de la columna.
-    * Aplicar este filtro al DataFrame.
+2.  **Filtro por Estilo de Vivienda (`st.slider`):**
+    * Crear un **slider** que permita al usuario seleccionar un rango de la Edad Mediana de la Casa (HouseAge).
+    * Rango: El rango del slider debe ir desde el mínimo hasta el máximo de la columna HouseAge.
+    * Filtrar el DataFrame para incluir solo las viviendas cuya edad mediana caiga dentro del rango seleccionado por el usuario.
 3.  **Filtro de Vecindario (`st.checkbox`):**
-    * Crear un **checkbox** (`st.checkbox`) etiquetado como **"Limita con Río Charles (CHAS)"**.
-    * Si la casilla está marcada, el DataFrame filtrado debe mostrar solo las entradas donde **CHAS** es igual a 1.
+    * Implementar un campo de entrada numérico (`st.number_input`) que permita al usuario establecer la Latitud Mínima.
+    * Filtrar el DataFrame para incluir solo los grupos de bloques con una Latitude mayor o igual al valor ingresado.
 4.  **Resumen Descriptivo:**
-    * Mostrar la **media, mediana y desviación estándar** de la columna **MEDV** (Valor Mediano de la Vivienda) del DataFrame resultante después de aplicar todos los filtros.
+    * Mostrar la mediana y el rango (Máximo - Mínimo) del valor de la vivienda MedHouseVal del DataFrame resultante después de aplicar todos los filtros.
 
 ### Fase 3: Visualización Dinámica
 
 Deberás mostrar la relación entre las variables utilizando gráficos que se actualicen automáticamente con los filtros de la Fase 2.
 
 1.  **Gráfico de Distribución del Target (`st.pyplot` o `st.plotly_chart`):**
-    * Crear un **histograma** de la variable objetivo (**MEDV**) utilizando una librería externa (como Matplotlib o Plotly).
+    * Crear un **histograma** de la variable objetivo (**MedHouseVal**) utilizando una librería externa (como Matplotlib o Plotly).
     * **Requisito:** El gráfico debe reflejar la distribución de los datos **después** de aplicar los filtros del usuario.
 2.  **Gráfico de Dispersión (Regresión):**
-    * Crear un **menú desplegable** (`st.selectbox`) en el cuerpo principal de la aplicación para que el usuario pueda seleccionar una de las características (ej. **RM**, **LSTAT**) para el eje X.
-    * Crear un **gráfico de dispersión** (scatter plot) que muestre la relación entre la característica seleccionada (eje X) y el valor de la vivienda **MEDV** (eje Y).
-    * **Requisito:** Este gráfico también debe actualizarse con los datos filtrados.
+    * Crear Crear un gráfico de dispersión (scatter plot) que muestre la relación entre la Mediana de Ingresos (MedInc) (eje X) y el Valor Mediano de la Vivienda (MedHouseVal) (eje Y).
+    * **Requisito:** Este gráfico también debe actualizarse con los datos filtrados y ser lo suficientemente informativo (ej. incluir etiquetas y un título).
+3.  ** Opcional - Mapa Geográfico** (Streamlit Nativo o Plotly):
+    * Utilizar la función nativa de Streamlit (st.map()) o un gráfico de dispersión de Plotly con st.plotly_chart() para mapear los grupos de bloques filtrados usando las columnas Latitude y Longitude.
+    * Requisito: El mapa debe mostrar la distribución geográfica de las viviendas filtradas por el usuario.
 
 ---
 
